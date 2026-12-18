@@ -516,7 +516,7 @@ t("bootstrap runs as a script", () => {
     process.execPath,
     [path.join(__dirname, "bootstrap.js"), "--quiet"],
     {
-      env: Object.assign({}, process.env, { CETAKAN_TOOLS_ROOT: dir }),
+      env: Object.assign({}, process.env, { DINDING_TOOLS_ROOT: dir }),
       encoding: "utf8",
     },
   );

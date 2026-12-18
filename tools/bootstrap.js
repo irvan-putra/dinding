@@ -10,8 +10,8 @@ const crypto = require("crypto"),
   path = require("path"),
   cp = require("child_process");
 
-// CETAKAN_TOOLS_ROOT points the tools somewhere else; the tests use it to stay offline.
-const ROOT = process.env.CETAKAN_TOOLS_ROOT || path.join(__dirname, "..");
+// DINDING_TOOLS_ROOT points the tools somewhere else; the tests use it to stay offline.
+const ROOT = process.env.DINDING_TOOLS_ROOT || path.join(__dirname, "..");
 
 const BINARIES = [
   {
@@ -43,7 +43,7 @@ function get(url) {
   const client = new URL(url).protocol === "http:" ? http : https;
   return new Promise((resolve, reject) => {
     client
-      .get(url, { headers: { "user-agent": "cetakan-bootstrap" } }, (res) => {
+      .get(url, { headers: { "user-agent": "dinding-bootstrap" } }, (res) => {
         const code = Number(res.statusCode);
         if (code >= 300 && code < 400 && res.headers.location)
           return resolve(get(new URL(res.headers.location, url).href));
