@@ -1,9 +1,13 @@
 # CodeQL code scanning for the Kotlin app. Free for public repos; findings appear on the
 # repo's Security tab.
 #
-# build-mode: none reads the sources without compiling them, so this scans from the first Kotlin
-# file without needing a Gradle project, an Android SDK or a signing key. The app is not built
-# here; .github/workflows/android.yml does that.
+# build-mode: none reads the sources without compiling them, so this needs no Gradle project, no
+# Android SDK and no signing key: .github/workflows/android.yml does the building.
+#
+# CodeQL fails its own run when it is asked to scan a language the repository does not contain
+# yet ("no source code seen during build"), so the first step checks whether there is any Kotlin
+# or Java to read and says so on the run summary when there is not. The moment the first .kt file
+# lands, the scan runs with no change to this file.
 name: CodeQL
 on:
   push:
@@ -19,10 +23,28 @@ jobs:
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
+      - name: Is there any Kotlin or Java to scan
+        id: sources
+        run: |
+          set -eu
+          if [ -n "$(git ls-files '*.kt' '*.java' | head -1)" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Kotlin or Java found: scanning it."
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Nothing to scan yet"
+              echo ""
+              echo "This commit has no Kotlin or Java source, and CodeQL treats a scan with"
+              echo "nothing to read as a failed run. The scan starts with the first \`.kt\` file."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Start CodeQL
+        if: steps.sources.outputs.present == 'true'
         uses: github/codeql-action/init@v3
         with:
           languages: java-kotlin
           build-mode: none
       - name: Run the analysis
+        if: steps.sources.outputs.present == 'true'
         uses: github/codeql-action/analyze@v3
