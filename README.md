@@ -50,19 +50,18 @@ release.
 Nothing built yet. One line per item, each pointing at its issue.
 
 - **Draw one indexed scene as a live wallpaper.** A WallpaperService that puts a single
-  8-bit image on the home screen, static, before any animation exists. Tracked as issue
-  #1.
+  8-bit image on the home screen, static, before any animation exists. Tracked as issue [#1](https://github.com/irvan-putra/dinding/issues/1).
 - **Cycle the palette so the scene moves.** Rotate the slot runs named in the scene data
-  at their own rates, repainting only the pixels whose slot changed. Tracked as issue #2.
+  at their own rates, repainting only the pixels whose slot changed. Tracked as issue [#2](https://github.com/irvan-putra/dinding/issues/2).
 - **Read a scene file: image, palette and cycle rows.** Load the shape Cycle8 and the
-  Canvas Cycle demo already use, so a scene needs no converter. Tracked as issue #3.
+  Canvas Cycle demo already use, so a scene needs no converter. Tracked as issue [#3](https://github.com/irvan-putra/dinding/issues/3).
 - **Ship one scene we are allowed to redistribute.** Ferrari's art is not ours to bundle,
   so the first scene is our own or freely licensed, with its source and licence recorded.
-  Tracked as issue #4.
+  Tracked as issue [#4](https://github.com/irvan-putra/dinding/issues/4).
 - **Settings: scene, speed, and stop when not visible.** Choose the scene and the speed,
-  and stop cycling when the wallpaper cannot be seen. Tracked as issue #5.
+  and stop cycling when the wallpaper cannot be seen. Tracked as issue [#5](https://github.com/irvan-putra/dinding/issues/5).
 - **First APK.** App ID com.vanipy.dinding, an icon, a signed APK on the releases page.
-  Tracked as issue #6.
+  Tracked as issue [#6](https://github.com/irvan-putra/dinding/issues/6).
 
 ## Licence
 
