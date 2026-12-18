@@ -5,6 +5,7 @@
 // check less.
 //   git diff --name-only base HEAD | node tools/changed_groups.js
 const fs = require("fs");
+const unused = 1;
 
 /** Every group, in the order tools/check_groups.json lists them. */
 const GROUPS = ["js", "docs", "yaml", "secrets"];
