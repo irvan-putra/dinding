@@ -1,0 +1,244 @@
+name: Code checks
+
+# The same list `npm run check` runs, read from tools/check_groups.json, split into one job per
+# group so the wall clock is the slowest group rather than the sum. A `changes` job works out
+# which groups a push can affect; a group whose inputs did not change is skipped and reports as
+# skipped, never as passed. The last job fails if any group failed or was cancelled.
+#
+# Every tool comes from mise.toml, installed with `mise install --locked`, so this job runs the
+# same yamllint and actionlint versions as a fresh clone on a laptop. The Android build is not
+# here: it is .github/workflows/android.yml, so a docs-only commit never waits on Gradle.
+#
+# Caches are keyed by a hash: mise's installs by mise.lock, node_modules and the npm cache by
+# package-lock.json, and the fetched binaries in .tools/bin by tools/bootstrap.js, which holds
+# their pinned versions and checksums.
+#
+# Links: npm run check checks local paths and fragments only (lychee --offline). The remote check
+# (npm run links:web) contacts third-party hosts, so it is never automatic: run it by hand here
+# with the web_links box ticked, or locally.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      web_links:
+        description: "Also check external web links (contacts third-party hosts)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      js: ${{ steps.groups.outputs.js }}
+      docs: ${{ steps.groups.outputs.docs }}
+      yaml: ${{ steps.groups.outputs.yaml }}
+      secrets: ${{ steps.groups.outputs.secrets }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          # The diff needs the base commit, and the secret scan reads every commit.
+          fetch-depth: 0
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+      - name: Install what mise.lock pins
+        run: mise install --locked
+      - name: Work out which groups this push can affect
+        id: groups
+        run: |
+          set -eu
+          base="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$base" ]; then base="${{ github.event.before }}"; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=$(git rev-parse HEAD~1 2>/dev/null || true)
+          fi
+          if [ -z "$base" ]; then
+            echo "No base commit to compare against, so every group runs."
+            git ls-files | node tools/changed_groups.js >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only "$base" HEAD | node tools/changed_groups.js >> "$GITHUB_OUTPUT"
+          fi
+
+  js:
+    name: JavaScript
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+      - name: Install what mise.lock pins
+        run: mise install --locked
+      - name: Restore the npm cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dev tools
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Lint, format, types, coverage
+        run: mise run js
+      - name: Keep the coverage slice
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-js
+          path: coverage/tmp
+          if-no-files-found: error
+
+  docs:
+    name: Markdown and links
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+      - name: Install what mise.lock pins
+        run: mise install --locked
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dev tools
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Restore the fetched binaries
+        uses: actions/cache@v4
+        with:
+          path: .tools/bin
+          key: binaries-${{ runner.os }}-${{ hashFiles('tools/bootstrap.js') }}
+      - name: Markdown and links
+        run: mise run docs
+
+  yaml:
+    name: YAML and workflows
+    needs: changes
+    if: needs.changes.outputs.yaml == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+      - name: Install what mise.lock pins
+        run: mise install --locked
+      - name: yamllint and actionlint
+        run: mise run yaml
+
+  secrets:
+    name: Secret scan
+    needs: changes
+    if: needs.changes.outputs.secrets == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          # gitleaks reads every commit, so a shallow clone is not enough.
+          fetch-depth: 0
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+      - name: Install what mise.lock pins
+        run: mise install --locked
+      - name: Restore the fetched binaries
+        uses: actions/cache@v4
+        with:
+          path: .tools/bin
+          key: binaries-${{ runner.os }}-${{ hashFiles('tools/bootstrap.js') }}
+      - name: gitleaks over the whole history
+        run: mise run secrets
+
+  coverage:
+    name: Coverage, merged
+    needs: js
+    if: needs.js.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Install the pinned toolchain
+        uses: jdx/mise-action@v2
+        with:
+          install: false
+      - name: Install what mise.lock pins
+        run: mise install --locked
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install dev tools
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Download every coverage slice
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage/tmp
+          merge-multiple: true
+      - name: One report, one gate
+        run: npx c8 report --reporter=text
+
+  checks:
+    name: Every group
+    needs: [changes, js, docs, yaml, secrets, coverage]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every group passed or was skipped on purpose
+        run: |
+          set -eu
+          failed=0
+          for pair in \
+            "changes=${{ needs.changes.result }}" \
+            "js=${{ needs.js.result }}" \
+            "docs=${{ needs.docs.result }}" \
+            "yaml=${{ needs.yaml.result }}" \
+            "secrets=${{ needs.secrets.result }}" \
+            "coverage=${{ needs.coverage.result }}"; do
+            echo "$pair"
+            case "${pair#*=}" in
+              success | skipped) ;;
+              *) failed=1 ;;
+            esac
+          done
+          if [ "$failed" = "1" ]; then
+            echo "::error::a group did not pass, and a skipped group is only acceptable when its inputs did not change"
+            exit 1
+          fi
+          echo "every group passed or was skipped on purpose"
+      - name: Web links (manual only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.web_links }}
+        run: |
+          npm ci
+          mise run links:web

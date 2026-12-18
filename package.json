@@ -1,0 +1,30 @@
+{
+  "name": "dinding-checks",
+  "private": true,
+  "description": "Dev tools for CI only (lint, format, coverage, links). The app itself has no npm dependencies.",
+  "scripts": {
+    "bootstrap": "mise run bootstrap",
+    "lint": "mise run lint",
+    "format": "mise run format",
+    "markdown": "mise run markdown",
+    "yaml": "mise run yaml",
+    "links": "mise run links",
+    "links:web": "mise run links:web",
+    "types": "mise run types",
+    "coverage": "mise run coverage",
+    "secrets": "mise run secrets",
+    "unit": "mise run unit",
+    "check": "mise run check",
+    "prepare": "mise run prepare"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^22.20.7",
+    "c8": "^10.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "markdownlint-cli2": "0.24.2",
+    "prettier": "3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

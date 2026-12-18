@@ -1,0 +1,17 @@
+# The checks' own install and output, never tracked
+node_modules/
+coverage/
+.tools/
+
+# Android build output and local machine state, from the first Gradle project on
+app/build/
+build/
+.gradle/
+.kotlin/
+local.properties
+*.iml
+.idea/
+
+# mise: the lock's dependency sidecars are committed, the rest of its work dir is not
+.mise/*
+!.mise/locks/

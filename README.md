@@ -38,7 +38,7 @@ demo, and Cycle8 is an MIT-licensed browser editor for building the same cycle d
 
 The research page, including a check of the numbers a YouTube short puts on screen against
 the published scene files, is at
-https://vanipy.com/kaji/mark-ferrari-color-cycling/.
+<https://vanipy.com/kaji/mark-ferrari-color-cycling/>.
 
 ## Status
 
@@ -62,6 +62,45 @@ Nothing built yet. One line per item, each pointing at its issue.
   and stop cycling when the wallpaper cannot be seen. Tracked as issue [#5](https://github.com/irvan-putra/dinding/issues/5).
 - **First APK.** App ID com.vanipy.dinding, an icon, a signed APK on the releases page.
   Tracked as issue [#6](https://github.com/irvan-putra/dinding/issues/6).
+
+## Checks
+
+The check suite is [cetakan](https://github.com/irvan-putra/cetakan)'s, cut down to what a
+repository with no app code can actually check. `npm run check` runs every group, in the order
+[tools/check_groups.json](tools/check_groups.json) lists them, and
+`.github/workflows/code-checks.yml` runs the same list one job per group on every push and pull
+request, so the local command and CI cannot drift apart.
+
+| Group     | Steps                         | What it checks                                                                                                                         |
+| --------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `js`      | lint, format, types, coverage | ESLint and Prettier on the check tools, TypeScript `--checkJs` in strict mode, c8 at 100% of statements, branches, functions and lines |
+| `docs`    | markdown, links               | markdownlint, and lychee over the Markdown: local paths and fragments only, no external host contacted                                 |
+| `yaml`    | yaml                          | yamllint and actionlint on the workflows                                                                                               |
+| `secrets` | secrets                       | gitleaks over the whole history, no allowlist                                                                                          |
+
+The Android build is its own workflow, `.github/workflows/android.yml`: unit tests, Android Lint
+and a debug APK, path-filtered on the Kotlin and Gradle files. CodeQL scans the Kotlin in
+`.github/workflows/codeql.yml`. There is no line-length limit anywhere, on purpose.
+
+Run it yourself: `mise install --locked`, `npm install`, then `npm run check`. The first run
+fetches gitleaks and lychee into `.tools/` at pinned versions with their sha256 checked; after
+that it skips what is already there. A fresh clone also gets the pre-commit hook, which scans the
+staged changes for secrets and runs the cheap format and lint checks on the files in the commit.
+
+### What is not here yet, and why
+
+cetakan carries more than this. Each missing piece is missing because dinding has nothing for it
+to check; none of it is switched off quietly, and each comes back with the thing it checks.
+
+- **html-validate, stylelint, the size budget, page titles and the README demo build.** dinding
+  publishes no pages.
+- **ruff, pyright and pytest.** There is no Python here. When something needs a script, cetakan's
+  `ruff.toml`, `pyrightconfig.json`, `pytest.ini` and `.coveragerc` come across with it.
+- **cetakan's `no-inventing-fallback` rule and its count.** The rule watches a named state object
+  and reports a literal fallback on a read of it. dinding has no such object yet; the rule comes
+  back with the first one.
+- **A coverage gate on the app.** The Android workflow runs the unit tests but does not gate on
+  Kotlin coverage, because there is no Kotlin yet to measure.
 
 ## Licence
 

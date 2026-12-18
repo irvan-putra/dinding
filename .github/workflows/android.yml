@@ -1,0 +1,86 @@
+name: Android build
+
+# Unit tests, Android Lint and a debug APK, from the Gradle project in this repository. Debug
+# builds only: no keystore, no signing secrets, no releases. Kept out of the code checks so a
+# docs-only commit never waits on Gradle.
+#
+# dinding has no Gradle project yet, so this file cannot build one today. It is wired now and
+# path-filtered on the files a Kotlin project brings, which means the first commit that adds
+# `settings.gradle.kts` and `app/` builds a debug APK here with no change to this file. Until
+# then the one run this file triggers writes what it found on the run's summary page instead of
+# pretending to have built something.
+on:
+  push:
+    paths:
+      - "**/*.kt"
+      - "**/*.kts"
+      - "gradle/**"
+      - "gradle.properties"
+      - "app/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "**/*.kt"
+      - "**/*.kts"
+      - "gradle/**"
+      - "gradle.properties"
+      - "app/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kotlin:
+    name: Kotlin (Gradle)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Is there a Gradle project yet
+        id: project
+        run: |
+          set -eu
+          if [ -f settings.gradle.kts ] || [ -f settings.gradle ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "Gradle project found: test, lint and build a debug APK."
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### No Gradle project in this commit"
+              echo ""
+              echo "dinding has no Android project yet, so there is nothing to compile."
+              echo "This workflow is path-filtered on \`**/*.kt\`, \`**/*.kts\`, \`gradle/**\` and"
+              echo "\`app/**\`: the first commit that adds the project builds a debug APK here."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.project.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+      # Keeps the Gradle user home between runs: downloaded dependencies, the wrapper and the
+      # build cache, keyed by the Gradle files.
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.project.outputs.present == 'true'
+        with:
+          gradle-version: "8.7"
+      # One Gradle command, so configuration happens once: unit tests, then lint, then the debug
+      # APK. Any failure stops the job. The wrapper wins when the project ships one.
+      - name: Test, lint and build
+        if: steps.project.outputs.present == 'true'
+        run: |
+          set -eu
+          if [ -x ./gradlew ]; then gradle_cmd=./gradlew; else gradle_cmd=gradle; fi
+          "$gradle_cmd" testDebugUnitTest lintDebug assembleDebug
+      # Log output, not a gate: the checks are the step above, and `|| true` keeps a missing
+      # report file from turning this into a second, confusing failure.
+      - name: Log the reports when something fails (log output, not a gate)
+        if: failure() && steps.project.outputs.present == 'true'
+        run: |
+          cat app/build/reports/lint-results-debug.txt 2>/dev/null || true
+          cat app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: steps.project.outputs.present == 'true'
+        with:
+          name: dinding-debug-apk
+          path: app/build/outputs/apk/debug/*.apk

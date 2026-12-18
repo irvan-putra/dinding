@@ -1,0 +1,8 @@
+{
+  "groups": {
+    "js": ["lint", "format", "types", "coverage"],
+    "docs": ["markdown", "links"],
+    "yaml": ["yaml"],
+    "secrets": ["secrets"]
+  }
+}
