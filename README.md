@@ -104,7 +104,7 @@ to check; none of it is switched off quietly, and each comes back with the thing
 
 ## Licence
 
-GPL-3.0, see [LICENSE](LICENSE). Artwork keeps its own licence: any bundled scene records its
+AGPL-3.0, see [LICENSE](LICENSE). Artwork keeps its own licence: any bundled scene records its
 source and licence next to the file.
 
 ---
