@@ -63,6 +63,8 @@ Nothing built yet. One line per item, each pointing at its issue.
 - **First APK.** App ID com.vanipy.dinding, an icon, a signed APK on the releases page.
   Tracked as issue [#6](https://github.com/irvan-putra/dinding/issues/6).
 
+- [#8 Coverage: the tests are measured too, so the exclude is gone](https://github.com/irvan-putra/dinding/issues/8)
+
 ## Checks
 
 The check suite is [cetakan](https://github.com/irvan-putra/cetakan)'s, cut down to what a
