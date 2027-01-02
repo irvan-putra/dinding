@@ -267,6 +267,7 @@ jobs:
         run: |
           set -eu
           failed=0
+          names=""
           for pair in \
             "changes=${{ needs.changes.result }}" \
             "js=${{ needs.js.result }}" \
@@ -277,11 +278,14 @@ jobs:
             echo "$pair"
             case "${pair#*=}" in
               success | skipped) ;;
-              *) failed=1 ;;
+              *)
+                failed=1
+                names="$names ${pair%%=*}"
+                ;;
             esac
           done
           if [ "$failed" = "1" ]; then
-            echo "::error::a group did not pass, and a skipped group is only acceptable when its inputs did not change"
+            echo "::error title=group(s) did not pass::the group(s) that did not pass:$names (a skipped group is only acceptable when its inputs did not change)"
             exit 1
           fi
           echo "every group passed or was skipped on purpose"
